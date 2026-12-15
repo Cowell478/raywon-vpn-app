@@ -3,72 +3,208 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Raywon Enterprise VPN</title>
+  <meta name="theme-color" content="#081321" />
+  <title>Raywon VPN</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; height: 100vh; }
-    .panel { width: 340px; background: #1e293b; padding: 28px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); text-align: center; }
-    h2 { margin: 0 0 6px; font-size: 20px; }
-    .sub { font-size: 12px; color: #94a3b8; margin-bottom: 22px; }
-    .hw-box { background: #0f172a; padding: 8px 10px; border-radius: 8px; font-size: 11px; color: #38bdf8; margin-bottom: 16px; word-break: break-all; }
-    input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; text-align: center; letter-spacing: 1px; margin-bottom: 14px; }
-    button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
-    button.disconnect { background: #dc2626; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .status { margin-top: 16px; font-size: 13px; color: #cbd5e1; min-height: 20px; }
-    .meta { margin-top: 10px; font-size: 11px; color: #64748b; }
+    :root {
+      color-scheme: dark;
+      --bg: #081321;
+      --surface: #101e30;
+      --surface-raised: #15263a;
+      --line: rgba(176, 207, 228, .12);
+      --text: #f2f7fb;
+      --muted: #91a4b8;
+      --mint: #65e2ce;
+      --blue: #4b8cff;
+      --danger: #ff777f;
+      font-family: Inter, "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { color: var(--text); background: var(--bg); }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app { height: 100%; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(ellipse at 50% 18%, #142d46 0%, var(--bg) 62%); }
+    .titlebar { height: 52px; min-height: 52px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(176,207,228,.08); background: rgba(8,19,33,.8); }
+    .brand { display: flex; align-items: center; gap: 10px; color: #dce9f4; font-size: 13px; font-weight: 650; letter-spacing: .02em; }
+    .brand-mark { width: 25px; height: 25px; display: block; }
+    .window-controls { display: flex; gap: 8px; }
+    .window-button { width: 30px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: #91a4b8; cursor: pointer; font-size: 16px; line-height: 1; }
+    .window-button:hover { background: rgba(255,255,255,.09); color: white; }
+    .window-button.close:hover { background: #d74752; }
+    .content { width: 100%; max-width: 430px; margin: auto; padding: 20px 24px 22px; }
+    .intro { margin: 0 0 20px; }
+    .eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; color: var(--mint); font-size: 10px; font-weight: 750; letter-spacing: .16em; }
+    .eyebrow::before { width: 18px; height: 1px; background: var(--mint); content: ""; }
+    h1 { margin: 0; font-size: 25px; line-height: 1.28; letter-spacing: -.035em; font-weight: 720; }
+    .subtitle { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .card { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(145deg, rgba(21,38,58,.96), rgba(14,27,44,.98)); box-shadow: 0 18px 44px rgba(0,0,0,.22); }
+    .connection-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+    .section-label { color: #dce9f4; font-size: 12px; font-weight: 650; }
+    .secure-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid rgba(101,226,206,.17); border-radius: 99px; color: #8be8d9; background: rgba(101,226,206,.07); font-size: 10px; }
+    .secure-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+    .state { min-height: 64px; display: flex; align-items: center; gap: 12px; margin-bottom: 17px; padding: 12px; border: 1px solid rgba(176,207,228,.08); border-radius: 12px; background: rgba(5,14,25,.38); }
+    .state-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 11px; color: #9badc0; background: rgba(145,164,184,.1); }
+    .state-icon svg { width: 20px; height: 20px; }
+    .state-copy { min-width: 0; flex: 1; }
+    .state-title { display: block; color: #e8f1f8; font-size: 12px; font-weight: 650; }
+    .state-detail { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+    .state.connected .state-icon { color: var(--mint); background: rgba(101,226,206,.12); }
+    .state.connected .state-title { color: var(--mint); }
+    .state.error .state-icon { color: var(--danger); background: rgba(255,119,127,.1); }
+    .state.error .state-title { color: var(--danger); }
+    label { display: block; margin-bottom: 7px; color: #dce9f4; font-size: 11px; font-weight: 600; }
+    .input-wrap { position: relative; }
+    input { width: 100%; height: 46px; padding: 0 13px; border: 1px solid rgba(176,207,228,.17); border-radius: 10px; outline: 0; color: var(--text); background: rgba(5,14,25,.5); font-size: 12px; letter-spacing: .04em; transition: border-color .18s, box-shadow .18s; }
+    input::placeholder { color: #71869b; letter-spacing: 0; }
+    input:focus { border-color: rgba(101,226,206,.65); box-shadow: 0 0 0 3px rgba(101,226,206,.1); }
+    input:disabled { opacity: .55; }
+    .hint { margin: 7px 1px 14px; color: #778ca1; font-size: 10px; }
+    .primary { width: 100%; height: 46px; display: flex; justify-content: center; align-items: center; gap: 8px; border: 0; border-radius: 10px; color: #061522; background: linear-gradient(100deg, #65e2ce, #69c9ef); box-shadow: 0 6px 20px rgba(59,190,196,.16); font-size: 12px; font-weight: 750; cursor: pointer; transition: filter .18s, transform .18s, opacity .18s; }
+    .primary:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+    .primary:disabled { opacity: .58; cursor: wait; }
+    .primary.disconnect { color: #ffe9eb; background: linear-gradient(100deg, #9d3948, #bd5260); box-shadow: 0 6px 20px rgba(189,82,96,.12); }
+    .primary svg { width: 16px; height: 16px; }
+    .device { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 13px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(13,27,43,.65); }
+    .device-copy { min-width: 0; }
+    .device-label { display: block; color: var(--muted); font-size: 10px; }
+    .device-id { display: block; margin-top: 5px; color: #c8d8e6; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .copy { flex: 0 0 auto; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; color: #a9bdce; background: transparent; font-size: 10px; cursor: pointer; }
+    .copy:hover { border-color: rgba(101,226,206,.4); color: var(--mint); }
+    footer { display: flex; justify-content: space-between; margin-top: 15px; color: #60758a; font-size: 9px; letter-spacing: .02em; }
+    .foot-secure { display: flex; align-items: center; gap: 5px; }
+    .foot-secure svg { width: 11px; height: 11px; color: #6caeac; }
+    @media (max-height: 590px) { .content { padding-top: 10px; padding-bottom: 10px; } .intro { margin-bottom: 12px; } .card { padding: 14px; } .state { min-height: 55px; margin-bottom: 12px; } .device { margin-top: 9px; } footer { margin-top: 9px; } }
   </style>
 </head>
 <body>
-  <div class="panel">
-    <h2>Raywon 安全专网</h2>
-    <div class="sub">一机一码硬件加密远程组网</div>
-    <div class="hw-box" id="hw">正在读取设备硬件指纹...</div>
-    <input id="code" type="text" placeholder="请输入 RW-XXXX-XXXX-XXXX-XXXX" />
-    <button id="btn" onclick="toggleConnect()">激活并连接专网</button>
-    <div class="status" id="status">未连接</div>
-    <div class="meta" id="meta"></div>
+  <div class="app">
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region>
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#65e2ce"/><stop offset="1" stop-color="#4b8cff"/></linearGradient></defs><path d="M32 4 56 13v18c0 14-9 24-24 31C17 55 8 45 8 31V13z" fill="url(#mark)"/><path d="M18 32h9l6-12 9 23 5-11h5" fill="none" stroke="#f4fffe" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/><circle cx="18" cy="32" r="2.5" fill="#f4fffe"/></svg>
+        <span>RAYWON <span style="color:#6e8499;font-weight:500">VPN</span></span>
+      </div>
+      <div class="window-controls">
+        <button class="window-button" type="button" aria-label="最小化" onclick="minimizeWindow()">−</button>
+        <button class="window-button close" type="button" aria-label="关闭" onclick="closeWindow()">×</button>
+      </div>
+    </header>
+    <main class="content">
+      <section class="intro">
+        <div class="eyebrow">PRIVATE NETWORK</div>
+        <h1>连接你的专属网络</h1>
+        <p class="subtitle">通过设备绑定授权，安全接入 Raywon 企业专网。</p>
+      </section>
+      <section class="card" aria-label="专网连接">
+        <div class="connection-head">
+          <span class="section-label">连接状态</span>
+          <span class="secure-pill"><span class="secure-dot"></span>安全隧道</span>
+        </div>
+        <div class="state" id="state" role="status" aria-live="polite">
+          <div class="state-icon" id="stateIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5c0 5.5-3.3 8.7-8 10-4.7-1.3-8-4.5-8-10V6z"/><path d="M8.5 12h7"/></svg></div>
+          <div class="state-copy"><span class="state-title" id="statusTitle">尚未连接</span><span class="state-detail" id="statusDetail">输入授权码以建立安全连接</span></div>
+        </div>
+        <label for="code">授权激活码</label>
+        <div class="input-wrap"><input id="code" type="text" autocomplete="off" spellcheck="false" placeholder="RW-XXXX-XXXX-XXXX-XXXX" /></div>
+        <div class="hint">激活码与你的设备绑定，仅需输入一次。</div>
+        <button class="primary" id="btn" type="button" onclick="toggleConnect()">
+          <svg id="buttonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14l11-7z"/></svg>
+          <span id="buttonLabel">激活并连接</span>
+        </button>
+      </section>
+      <section class="device" aria-label="设备信息">
+        <div class="device-copy"><span class="device-label">本机设备指纹</span><span class="device-id" id="hw">读取中…</span></div>
+        <button class="copy" type="button" id="copyBtn" onclick="copyDeviceId()">复制</button>
+      </section>
+      <footer><span>RAYWON VPN · 1.0</span><span class="foot-secure"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>端到端加密连接</span></footer>
+    </main>
   </div>
   <script>
     const { invoke } = window.__TAURI__.tauri;
+    const appWindow = window.__TAURI__.window.appWindow;
     let connected = false;
+    let deviceId = '';
+
+    function setState(kind, title, detail) {
+      const state = document.getElementById('state');
+      state.classList.toggle('connected', kind === 'connected');
+      state.classList.toggle('error', kind === 'error');
+      document.getElementById('statusTitle').innerText = title;
+      document.getElementById('statusDetail').innerText = detail;
+    }
+    function setButton(label, disconnect = false, disabled = false) {
+      const button = document.getElementById('btn');
+      button.disabled = disabled;
+      button.classList.toggle('disconnect', disconnect);
+      document.getElementById('buttonLabel').innerText = label;
+      document.getElementById('buttonIcon').innerHTML = disconnect
+        ? '<rect x="6" y="6" width="12" height="12" rx="2"/>'
+        : '<path d="M8 5v14l11-7z"/>';
+    }
+    async function minimizeWindow() { await appWindow.minimize(); }
+    async function closeWindow() { await appWindow.close(); }
+    async function copyDeviceId() {
+      if (!deviceId) return;
+      try {
+        await navigator.clipboard.writeText(deviceId);
+        const button = document.getElementById('copyBtn');
+        button.innerText = '已复制';
+        setTimeout(() => button.innerText = '复制', 1400);
+      } catch (_) {
+        setState('error', '复制失败', '请手动选中并复制设备指纹');
+      }
+    }
     window.addEventListener('DOMContentLoaded', async () => {
-      const hw = await invoke('get_hw_hash');
-      document.getElementById('hw').innerText = '设备指纹: ' + hw;
-      const saved = localStorage.getItem('rw_license');
-      if (saved) document.getElementById('code').value = saved;
+      try {
+        deviceId = await invoke('get_hw_hash');
+        document.getElementById('hw').innerText = deviceId;
+        try {
+          const saved = localStorage.getItem('rw_license');
+          if (saved) document.getElementById('code').value = saved;
+        } catch (_) { /* local storage is optional */ }
+      } catch (err) {
+        document.getElementById('hw').innerText = '暂时无法读取设备信息';
+        setState('error', '设备信息读取失败', String(err));
+      }
     });
     async function toggleConnect() {
-      const btn = document.getElementById('btn');
-      const status = document.getElementById('status');
-      const meta = document.getElementById('meta');
-      const code = document.getElementById('code').value.trim();
+      const codeInput = document.getElementById('code');
+      const code = codeInput.value.trim();
       if (connected) {
-        btn.disabled = true;
-        status.innerText = '正在断开专网...';
-        await invoke('disconnect_vpn');
-        connected = false;
-        btn.innerText = '激活并连接专网';
-        btn.classList.remove('disconnect');
-        status.innerText = '已断开连接';
-        btn.disabled = false;
+        setButton('正在断开…', true, true);
+        setState('', '正在断开专网', '请稍候…');
+        try {
+          await invoke('disconnect_vpn');
+          connected = false;
+          setButton('激活并连接');
+          setState('', '已断开连接', '你的设备已退出企业专网');
+        } catch (err) {
+          setButton('重试断开', true);
+          setState('error', '断开失败', String(err));
+        }
         return;
       }
-      if (!code) { status.innerText = '请先输入授权激活码'; return; }
-      btn.disabled = true;
-      status.innerText = '正在校验硬件授权并建立隧道...';
+      if (!code) {
+        setState('error', '需要授权码', '请输入你的 Raywon 专网激活码');
+        codeInput.focus();
+        return;
+      }
+      setButton('正在验证…', false, true);
+      setState('', '正在验证授权', '正在建立加密连接，请稍候…');
       try {
         const res = await invoke('activate_and_connect', { code });
-        localStorage.setItem('rw_license', code);
         connected = true;
-        btn.innerText = '断开专网连接';
-        btn.classList.add('disconnect');
-        status.innerText = '已接入企业内网 (' + res.tenant + ')';
-        meta.innerText = '授权有效期至: ' + res.expires_at;
+        try { localStorage.setItem('rw_license', code); } catch (_) { /* saving the code is optional */ }
+        setButton('断开专网', true);
+        const tenant = res.tenant ? `已接入企业专网 · ${res.tenant}` : '已安全接入企业专网';
+        const expiry = res.expires_at ? `授权有效期至 ${res.expires_at}` : '你的设备已安全连接';
+        setState('connected', tenant, expiry);
       } catch (err) {
-        status.innerText = '连接失败: ' + err;
+        setButton('重试连接');
+        setState('error', '连接未能建立', String(err));
       }
-      btn.disabled = false;
     }
   </script>
 </body>

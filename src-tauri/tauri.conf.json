@@ -12,7 +12,11 @@
   },
   "tauri": {
     "allowlist": {
-      "all": false
+      "all": false,
+      "window": {
+        "close": true,
+        "minimize": true
+      }
     },
     "bundle": {
       "active": true,
@@ -36,9 +40,10 @@
       {
         "fullscreen": false,
         "resizable": false,
-        "title": "Raywon Enterprise VPN",
-        "width": 400,
-        "height": 420
+        "decorations": false,
+        "title": "Raywon VPN",
+        "width": 500,
+        "height": 640
       }
     ]
   }
