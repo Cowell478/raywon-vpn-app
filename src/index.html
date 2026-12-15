@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raywon Enterprise VPN</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    .panel { width: 340px; background: #1e293b; padding: 28px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); text-align: center; }
+    h2 { margin: 0 0 6px; font-size: 20px; }
+    .sub { font-size: 12px; color: #94a3b8; margin-bottom: 22px; }
+    .hw-box { background: #0f172a; padding: 8px 10px; border-radius: 8px; font-size: 11px; color: #38bdf8; margin-bottom: 16px; word-break: break-all; }
+    input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; text-align: center; letter-spacing: 1px; margin-bottom: 14px; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button.disconnect { background: #dc2626; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status { margin-top: 16px; font-size: 13px; color: #cbd5e1; min-height: 20px; }
+    .meta { margin-top: 10px; font-size: 11px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>Raywon 安全专网</h2>
+    <div class="sub">一机一码硬件加密远程组网</div>
+    <div class="hw-box" id="hw">正在读取设备硬件指纹...</div>
+    <input id="code" type="text" placeholder="请输入 RW-XXXX-XXXX-XXXX-XXXX" />
+    <button id="btn" onclick="toggleConnect()">激活并连接专网</button>
+    <div class="status" id="status">未连接</div>
+    <div class="meta" id="meta"></div>
+  </div>
+  <script>
+    const { invoke } = window.__TAURI__.tauri;
+    let connected = false;
+    window.addEventListener('DOMContentLoaded', async () => {
+      const hw = await invoke('get_hw_hash');
+      document.getElementById('hw').innerText = '设备指纹: ' + hw;
+      const saved = localStorage.getItem('rw_license');
+      if (saved) document.getElementById('code').value = saved;
+    });
+    async function toggleConnect() {
+      const btn = document.getElementById('btn');
+      const status = document.getElementById('status');
+      const meta = document.getElementById('meta');
+      const code = document.getElementById('code').value.trim();
+      if (connected) {
+        btn.disabled = true;
+        status.innerText = '正在断开专网...';
+        await invoke('disconnect_vpn');
+        connected = false;
+        btn.innerText = '激活并连接专网';
+        btn.classList.remove('disconnect');
+        status.innerText = '已断开连接';
+        btn.disabled = false;
+        return;
+      }
+      if (!code) { status.innerText = '请先输入授权激活码'; return; }
+      btn.disabled = true;
+      status.innerText = '正在校验硬件授权并建立隧道...';
+      try {
+        const res = await invoke('activate_and_connect', { code });
+        localStorage.setItem('rw_license', code);
+        connected = true;
+        btn.innerText = '断开专网连接';
+        btn.classList.add('disconnect');
+        status.innerText = '已接入企业内网 (' + res.tenant + ')';
+        meta.innerText = '授权有效期至: ' + res.expires_at;
+      } catch (err) {
+        status.innerText = '连接失败: ' + err;
+      }
+      btn.disabled = false;
+    }
+  </script>
+</body>
+</html>
