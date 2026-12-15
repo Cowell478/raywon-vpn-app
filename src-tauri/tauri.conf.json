@@ -1,10 +1,45 @@
 {
-  "build": { "beforeDevCommand": "", "beforeBuildCommand": "", "devPath": "../src", "distDir": "../src", "withGlobalTauri": true },
-  "package": { "productName": "Raywon VPN", "version": "1.0.0" },
+  "build": {
+    "beforeDevCommand": "",
+    "beforeBuildCommand": "",
+    "devPath": "../src",
+    "distDir": "../src",
+    "withGlobalTauri": true
+  },
+  "package": {
+    "productName": "Raywon VPN",
+    "version": "1.0.0"
+  },
   "tauri": {
-    "allowlist": { "all": false },
-    "bundle": { "active": true, "targets": "all", "identifier": "top.raywon.vpn.client", "windows": { "nsis": { "installMode": "perMachine" } } },
-    "security": { "csp": null },
-    "windows": [{ "fullscreen": false, "resizable": false, "title": "Raywon Enterprise VPN", "width": 400, "height": 420 }]
+    "allowlist": {
+      "all": false
+    },
+    "bundle": {
+      "active": true,
+      "targets": "all",
+      "identifier": "top.raywon.vpn.client",
+      "icon": [
+        "icons/icon.png",
+        "icons/icon.ico",
+        "icons/icon.icns"
+      ],
+      "windows": {
+        "nsis": {
+          "installMode": "perMachine"
+        }
+      }
+    },
+    "security": {
+      "csp": null
+    },
+    "windows": [
+      {
+        "fullscreen": false,
+        "resizable": false,
+        "title": "Raywon Enterprise VPN",
+        "width": 400,
+        "height": 420
+      }
+    ]
   }
 }
