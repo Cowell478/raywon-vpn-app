@@ -1,6 +1,6 @@
 [package]
 name = "raywon-vpn"
-version = "1.0.0"
+version = "1.1.0"
 description = "Raywon Enterprise Hardware-Locked VPN Client"
 authors = ["Raywon"]
 edition = "2021"
