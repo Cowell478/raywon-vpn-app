@@ -5,6 +5,25 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{env, path::PathBuf, process::Command, time::Duration};
 
+// Configure trusted enterprise origins at build time, never from an activation response.
+fn control_origin() -> &'static str {
+    option_env!("RAYWON_CONTROL_ORIGIN").unwrap_or("https://vpn.raywon.top")
+}
+
+fn activation_url() -> Result<String, String> {
+    let origin = option_env!("RAYWON_API_ORIGIN").unwrap_or("https://api.raywon.top");
+    if option_env!("RAYWON_API_ORIGIN").is_some() != option_env!("RAYWON_CONTROL_ORIGIN").is_some() {
+        return Err("企业授权和控制地址必须同时配置".into());
+    }
+    for value in [origin, control_origin()] {
+        let u = reqwest::Url::parse(value).map_err(|_| "企业地址无效".to_string())?;
+        if u.scheme() != "https" || u.origin().ascii_serialization() != value {
+            return Err("企业地址必须是 HTTPS 域名，不含路径或尾斜杠".into());
+        }
+    }
+    Ok(format!("{}/api/v1/activate", origin))
+}
+
 fn ts(path: &std::path::Path) -> Command {
     let mut cmd = Command::new(path);
     if cfg!(target_os = "macos") {
@@ -18,7 +37,7 @@ fn raywon_profile(path: &std::path::Path) -> Option<bool> {
     let out = ts(path).args(["debug", "prefs"]).output().ok()?;
     if !out.status.success() { return None; }
     let prefs: Value = serde_json::from_slice(&out.stdout).ok()?;
-    Some(prefs["ControlURL"].as_str()?.trim_end_matches('/') == "https://vpn.raywon.top")
+    Some(prefs["ControlURL"].as_str()?.trim_end_matches('/') == control_origin())
 }
 
 fn find_tailscale_executable() -> Option<PathBuf> {
@@ -224,11 +243,12 @@ async fn activate_and_connect(code: String) -> Result<ActivationResult, String> 
     }
     let hw_hash = compute_hw_hash()?;
     let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(25))
         .build()
         .map_err(|e| format!("无法初始化网络请求: {}", e))?;
     let resp = client
-        .post("https://api.raywon.top/api/v1/activate")
+        .post(activation_url()?)
         .json(&ActivateReq { code, hw_hash })
         .send()
         .await
@@ -257,8 +277,8 @@ async fn activate_and_connect(code: String) -> Result<ActivationResult, String> 
     let control_url = data
         .control_url
         .clone()
-        .unwrap_or_else(|| "https://vpn.raywon.top".to_string());
-    if control_url != "https://vpn.raywon.top" {
+        .unwrap_or_else(|| control_origin().to_string());
+    if control_url != control_origin() {
         return Err("授权服务返回的控制器地址不匹配".into());
     }
     let mut command = ts(&tailscale);

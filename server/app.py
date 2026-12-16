@@ -19,6 +19,12 @@ app.config['MAX_CONTENT_LENGTH'] = 2048
 ADMIN = os.environ['ADMIN_TOKEN']
 if not re.fullmatch('[a-f0-9]{64}', ADMIN):
     raise RuntimeError('ADMIN_TOKEN must be 32 random bytes in lowercase hex')
+CONTROL = os.getenv('RAYWON_CONTROL_ORIGIN', 'https://vpn.raywon.top')
+if not re.fullmatch(r'https://[a-z0-9.-]+(:[0-9]{1,5})?', CONTROL):
+    raise RuntimeError('Expected an HTTPS control origin')
+HS_PORT = int(os.getenv('HS_PORT', '8080'))
+if not 1 <= HS_PORT <= 65535:
+    raise RuntimeError('Invalid Headscale port')
 HS = os.getenv('HS_TOKEN', '')
 USER = os.getenv('HS_USER_ID', '')
 READY = bool(HS and USER.isdecimal() and os.getenv('ACL_READY') == 'yes')
@@ -53,7 +59,7 @@ def failure(msg, status=400):
     return jsonify(ok=False, error=msg), status
 
 def hs(method, path, body=None):
-    response = requests.request(method, 'http://127.0.0.1:8080/api/v1/' + path,
+    response = requests.request(method, f'http://127.0.0.1:{HS_PORT}/api/v1/' + path,
         headers={'Authorization': 'Bearer ' + HS}, json=body,
         timeout=(2, 6), allow_redirects=False, proxies={'http': '', 'all': ''})
     if not 200 <= response.status_code < 300:
@@ -155,7 +161,7 @@ def activate():
         gid = g['id']
         iso = lambda ts: datetime.fromtimestamp(ts, timezone.utc).isoformat()
         if any(n['gid'] == gid for n in snapshot.values()):
-            return jsonify(ok=True, resume=True, control_url='https://vpn.raywon.top',
+            return jsonify(ok=True, resume=True, control_url=CONTROL,
                            tenant=os.getenv('TENANT','Raywon'), expires_at=iso(g['until']))
         if db.execute('SELECT 1 FROM tickets WHERE gid=? AND deadline>?', (gid, now())).fetchone():
             return failure('已签发短期凭证，请稍后重试', 429)
@@ -176,7 +182,7 @@ def activate():
         except Exception:
             return failure('组网凭证签发失败，请检查控制器配置', 503)
         return jsonify(ok=True, tenant=os.getenv('TENANT','Raywon'), expires_at=iso(g['until']),
-                       control_url='https://vpn.raywon.top', auth_key=secret)
+                       control_url=CONTROL, auth_key=secret)
 
 
 @app.route('/admin', methods=['GET','POST'])

@@ -1,0 +1,16 @@
+Raywon Windows Server 2019 x64 预部署包
+解压到仅管理员可写的独立本地目录，勿覆盖 C:\vpn-saas。勿上传客户密钥、数据库或配置。
+
+1. Inspect.cmd：只读显示原服务、监听端口、地址及网段。不启动旧脚本。
+2. Preview.cmd：启动独立预览，浏览器打开 http://127.0.0.1:18791/，密钥仅显示在本机控制台。
+预览不连接控制器，数据保存在 preview.db。关闭窗口即可退出。
+3. 正式切换前需要管理员专用备份目录。在解压目录执行 runtime\python.exe backup.py "C:\管理员专用备份目录"。
+程序分别用 SQLite 在线备份两个库并检查完整性；不是跨库原子备份。正式切换前暂停写入。
+私钥仍保留原地。完整回退还需客户单独保管私钥、服务设置及证书备份。
+4. 正式模式入口 runtime\python.exe console.py service，仅绑定 127.0.0.1:18791。
+local.json 必须由管理员在受保护目录内创建，字段 ADMIN_TOKEN(随机64位小写十六进制)、HS_TOKEN、HS_PORT、HS_USER_ID、ACL_READY、RAYWON_CONTROL_ORIGIN、TENANT。
+控制器需核对 Headscale v0.29.8 API 兼容性和角色策略，ACL_READY 初始为 no。
+正式模式使用新库 raywon.db，不自动导入旧 billing.db。不得用旧数据库直接替换新库。
+5. 员工端构建时必须同时指定 RAYWON_API_ORIGIN 和 RAYWON_CONTROL_ORIGIN（完整 HTTPS 地址，不带尾斜杠）。
+只允许激活路径对外，管理页留在本机。公司网段访问另需配置内网网关和访问范围。
+此包不自动接管 Windows 服务、修改防火墙或更改 WireGuard。未在客户机上验证。
