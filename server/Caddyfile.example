@@ -1,0 +1,21 @@
+api.raywon.top {
+    @activate {
+        method POST
+        path /api/v1/activate
+    }
+    handle @activate {
+        reverse_proxy 127.0.0.1:18791
+    }
+    handle {
+        respond 404
+    }
+}
+vpn.raywon.top {
+    @private path /api* /swagger* /metrics* /debug*
+    handle @private {
+        respond 404
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8080
+    }
+}

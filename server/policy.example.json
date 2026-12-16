@@ -1,0 +1,10 @@
+{
+  "tagOwners": {
+    "tag:rw-staff": ["raywon@"],
+    "tag:rw-ops": ["raywon@"]
+  },
+  "acls": [
+    {"action": "accept", "src": ["tag:rw-staff","tag:rw-ops"], "dst": ["192.0.2.10:443"]},
+    {"action": "accept", "src": ["tag:rw-ops"], "dst": ["192.0.2.20:22"]}
+  ]
+}

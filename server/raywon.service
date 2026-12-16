@@ -1,0 +1,18 @@
+[Unit]
+Description=Raywon enrollment console
+After=network-online.target headscale.service
+[Service]
+DynamicUser=yes
+StateDirectory=raywon
+WorkingDirectory=/opt/raywon
+EnvironmentFile=/etc/raywon.env
+Environment=DB_PATH=/var/lib/raywon/raywon.db
+ExecStart=/opt/raywon/.venv/bin/gunicorn --no-control-socket -w 1 --threads 6 -b 127.0.0.1:18791 app:app
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target
