@@ -37,10 +37,16 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           tagName: v1.0.${{ github.run_number }}
           releaseName: "Raywon VPN v1.0.${{ github.run_number }}"
-          releaseBody: "Windows, macOS Intel (x86_64), and Apple Silicon (aarch64) installers."
+          releaseBody: "Windows, macOS Intel (x86_64), and Apple Silicon (aarch64) installers. macOS requires Apple signing secrets for Gatekeeper-ready distribution."
           releaseDraft: false
           prerelease: false
 
@@ -55,9 +61,15 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           tagName: v1.0.${{ github.run_number }}
           releaseName: "Raywon VPN v1.0.${{ github.run_number }}"
-          releaseBody: "Windows, macOS Intel (x86_64), and Apple Silicon (aarch64) installers."
+          releaseBody: "Windows, macOS Intel (x86_64), and Apple Silicon (aarch64) installers. macOS requires Apple signing secrets for Gatekeeper-ready distribution."
           releaseDraft: false
           prerelease: false
