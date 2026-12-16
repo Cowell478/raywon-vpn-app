@@ -27,14 +27,16 @@
     button, input { font: inherit; }
     button { color: inherit; }
     .app { height: 100%; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(ellipse at 50% 18%, #142d46 0%, var(--bg) 62%); }
-    .titlebar { height: 52px; min-height: 52px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(176,207,228,.08); background: rgba(8,19,33,.8); }
+    .titlebar { height: 52px; min-height: 52px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(176,207,228,.08); background: rgba(8,19,33,.8); user-select: none; -webkit-user-select: none; cursor: grab; }
+    .titlebar:active { cursor: grabbing; }
+    .window-controls, .window-controls * { cursor: pointer; }
     .brand { display: flex; align-items: center; gap: 10px; color: #dce9f4; font-size: 13px; font-weight: 650; letter-spacing: .02em; }
     .brand-mark { width: 25px; height: 25px; display: block; }
     .window-controls { display: flex; gap: 8px; }
     .window-button { width: 30px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: #91a4b8; cursor: pointer; font-size: 16px; line-height: 1; }
     .window-button:hover { background: rgba(255,255,255,.09); color: white; }
     .window-button.close:hover { background: #d74752; }
-    .content { width: 100%; max-width: 430px; margin: auto; padding: 20px 24px 22px; }
+    .content { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 430px; margin: 0 auto; padding: 20px 24px 22px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: rgba(145,164,184,.35) transparent; }
     .intro { margin: 0 0 20px; }
     .eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; color: var(--mint); font-size: 10px; font-weight: 750; letter-spacing: .16em; }
     .eyebrow::before { width: 18px; height: 1px; background: var(--mint); content: ""; }
@@ -92,8 +94,8 @@
 </head>
 <body>
   <div class="app">
-    <header class="titlebar" data-tauri-drag-region>
-      <div class="brand" data-tauri-drag-region>
+    <header class="titlebar" onmousedown="startWindowDrag(event)">
+      <div class="brand">
         <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#65e2ce"/><stop offset="1" stop-color="#4b8cff"/></linearGradient></defs><path d="M32 4 56 13v18c0 14-9 24-24 31C17 55 8 45 8 31V13z" fill="url(#mark)"/><path d="M18 32h9l6-12 9 23 5-11h5" fill="none" stroke="#f4fffe" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/><circle cx="18" cy="32" r="2.5" fill="#f4fffe"/></svg>
         <span>RAYWON <span style="color:#6e8499;font-weight:500">VPN</span></span>
       </div>
@@ -169,6 +171,10 @@
       document.getElementById('buttonIcon').innerHTML = disconnect
         ? '<rect x="6" y="6" width="12" height="12" rx="2"/>'
         : '<path d="M8 5v14l11-7z"/>';
+    }
+    async function startWindowDrag(event) {
+      if (event.button !== 0 || !(event.target instanceof Element) || event.target.closest('.window-controls, button')) return;
+      try { await appWindow.startDragging(); } catch (err) { console.error('Window drag failed:', err); }
     }
     async function minimizeWindow() { await appWindow.minimize(); }
     async function closeWindow() { await appWindow.close(); }

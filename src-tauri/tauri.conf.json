@@ -15,7 +15,8 @@
       "all": false,
       "window": {
         "close": true,
-        "minimize": true
+        "minimize": true,
+        "startDragging": true
       }
     },
     "bundle": {
