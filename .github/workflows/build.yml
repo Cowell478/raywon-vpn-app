@@ -48,23 +48,35 @@ jobs:
           done
           if (("${#missing[@]}" > 0)); then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Apple signing is not configured completely (${missing[*]} missing). Building an unsigned macOS app."
+            echo "::warning::Apple signing is incomplete (${missing[*]} missing). This build will be unsigned."
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
             echo "All Apple signing secrets are present."
           fi
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
-      - name: Build Intel macOS disk image
+      - name: Build Intel macOS disk image (signed and notarized)
+        if: steps.apple_signing.outputs.configured == 'true'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APPLE_CERTIFICATE: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_CERTIFICATE || '' }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
-          APPLE_SIGNING_IDENTITY: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
-          APPLE_ID: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_ID || '' }}
-          APPLE_PASSWORD: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_PASSWORD || '' }}
-          APPLE_TEAM_ID: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_TEAM_ID || '' }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          tagName: v1.0.${{ github.run_number }}
+          releaseName: "Raywon VPN v1.0.${{ github.run_number }}"
+          releaseBody: "Windows, macOS Intel (x86_64), and Apple Silicon (aarch64) installers. macOS is Gatekeeper-ready only when valid Apple signing secrets are configured."
+          releaseDraft: false
+          prerelease: false
+      - name: Build Intel macOS disk image (unsigned)
+        if: steps.apple_signing.outputs.configured != 'true'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v1.0.${{ github.run_number }}
           releaseName: "Raywon VPN v1.0.${{ github.run_number }}"
@@ -94,23 +106,35 @@ jobs:
           done
           if (("${#missing[@]}" > 0)); then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Apple signing is not configured completely (${missing[*]} missing). Building an unsigned macOS app."
+            echo "::warning::Apple signing is incomplete (${missing[*]} missing). This build will be unsigned."
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
             echo "All Apple signing secrets are present."
           fi
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
-      - name: Build Apple Silicon macOS disk image
+      - name: Build Apple Silicon macOS disk image (signed and notarized)
+        if: steps.apple_signing.outputs.configured == 'true'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APPLE_CERTIFICATE: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_CERTIFICATE || '' }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
-          APPLE_SIGNING_IDENTITY: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
-          APPLE_ID: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_ID || '' }}
-          APPLE_PASSWORD: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_PASSWORD || '' }}
-          APPLE_TEAM_ID: ${{ steps.apple_signing.outputs.configured == 'true' && secrets.APPLE_TEAM_ID || '' }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          tagName: v1.0.${{ github.run_number }}
+          releaseName: "Raywon VPN v1.0.${{ github.run_number }}"
+          releaseBody: "Windows, macOS Intel (x86_64), and Apple Silicon (aarch64) installers. macOS is Gatekeeper-ready only when valid Apple signing secrets are configured."
+          releaseDraft: false
+          prerelease: false
+      - name: Build Apple Silicon macOS disk image (unsigned)
+        if: steps.apple_signing.outputs.configured != 'true'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v1.0.${{ github.run_number }}
           releaseName: "Raywon VPN v1.0.${{ github.run_number }}"
