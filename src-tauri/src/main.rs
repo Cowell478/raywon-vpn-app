@@ -3,7 +3,54 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::{process::Command, time::Duration};
+use std::{env, path::PathBuf, process::Command, time::Duration};
+
+fn find_tailscale_executable() -> Option<PathBuf> {
+    let executable_name = if cfg!(target_os = "windows") {
+        "tailscale.exe"
+    } else {
+        "tailscale"
+    };
+
+    if let Some(path_var) = env::var_os("PATH") {
+        for directory in env::split_paths(&path_var) {
+            let candidate = directory.join(executable_name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let mut candidates = vec![
+            PathBuf::from("/Applications/Tailscale.app/Contents/MacOS/Tailscale"),
+        ];
+        if let Some(home) = env::var_os("HOME") {
+            candidates.push(
+                PathBuf::from(home).join("Applications/Tailscale.app/Contents/MacOS/Tailscale"),
+            );
+        }
+        if let Some(candidate) = candidates.into_iter().find(|path| path.is_file()) {
+            return Some(candidate);
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut candidates = Vec::new();
+        for variable in ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"] {
+            if let Some(root) = env::var_os(variable) {
+                candidates.push(PathBuf::from(root).join("Tailscale").join("tailscale.exe"));
+            }
+        }
+        if let Some(candidate) = candidates.into_iter().find(|path| path.is_file()) {
+            return Some(candidate);
+        }
+    }
+
+    None
+}
 
 #[derive(Serialize)]
 struct ActivateReq {
@@ -53,7 +100,21 @@ fn get_hw_hash() -> Result<String, String> {
 
 #[tauri::command]
 fn get_connection_status() -> ConnectionStatus {
-    let version = Command::new("tailscale")
+    let tailscale = match find_tailscale_executable() {
+        Some(path) => path,
+        None => {
+            return ConnectionStatus {
+                available: false,
+                connected: false,
+                state: "runtime_missing".into(),
+                detail: "未检测到 Tailscale，请点击按钮打开官方安装页面".into(),
+                version: None,
+                ip: None,
+            }
+        }
+    };
+
+    let version = Command::new(&tailscale)
         .arg("version")
         .output()
         .ok()
@@ -61,7 +122,7 @@ fn get_connection_status() -> ConnectionStatus {
         .and_then(|output| String::from_utf8(output.stdout).ok())
         .and_then(|text| text.lines().next().map(str::trim).filter(|line| !line.is_empty()).map(str::to_string));
 
-    let output = match Command::new("tailscale").args(["status", "--json"]).output() {
+    let output = match Command::new(&tailscale).args(["status", "--json"]).output() {
         Ok(output) => output,
         Err(_) => {
             return ConnectionStatus {
@@ -133,6 +194,8 @@ fn get_connection_status() -> ConnectionStatus {
 
 #[tauri::command]
 async fn activate_and_connect(code: String) -> Result<ActivationResult, String> {
+    let tailscale = find_tailscale_executable()
+        .ok_or("未检测到 Tailscale 组件，请先安装并启动后重试")?;
     let hw_hash = compute_hw_hash()?;
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(25))
@@ -174,7 +237,7 @@ async fn activate_and_connect(code: String) -> Result<ActivationResult, String> 
         .as_deref()
         .filter(|key| !key.trim().is_empty())
         .ok_or("未获取到组网凭证")?;
-    let output = Command::new("tailscale")
+    let output = Command::new(&tailscale)
         .args([
             "up",
             "--login-server",
@@ -203,7 +266,8 @@ async fn activate_and_connect(code: String) -> Result<ActivationResult, String> 
 
 #[tauri::command]
 fn disconnect_vpn() -> Result<(), String> {
-    let output = Command::new("tailscale")
+    let tailscale = find_tailscale_executable().ok_or("未检测到 Tailscale 组件")?;
+    let output = Command::new(&tailscale)
         .args(["down"])
         .output()
         .map_err(|_| "未检测到 Tailscale 组件".to_string())?;
@@ -218,13 +282,41 @@ fn disconnect_vpn() -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn open_tailscale_download() -> Result<(), String> {
+    let result = {
+        #[cfg(target_os = "macos")]
+        {
+            Command::new("open")
+                .arg("https://tailscale.com/download")
+                .spawn()
+        }
+        #[cfg(target_os = "windows")]
+        {
+            Command::new("rundll32.exe")
+                .args(["url.dll,FileProtocolHandler", "https://tailscale.com/download"])
+                .spawn()
+        }
+        #[cfg(target_os = "linux")]
+        {
+            Command::new("xdg-open")
+                .arg("https://tailscale.com/download")
+                .spawn()
+        }
+    };
+    result
+        .map(|_| ())
+        .map_err(|error| format!("无法打开 Tailscale 官方下载页面: {}", error))
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             get_hw_hash,
             get_connection_status,
             activate_and_connect,
-            disconnect_vpn
+            disconnect_vpn,
+            open_tailscale_download
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

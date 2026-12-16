@@ -150,6 +150,7 @@
     const appWindow = window.__TAURI__.window.appWindow;
     let connected = false;
     let runtimeAvailable = false;
+    let installerPageOpened = false;
     let deviceId = '';
     let lastConnectionStatus = null;
 
@@ -196,8 +197,8 @@
         const detail = status.ip ? `安全隧道已连接 · ${status.ip}` : '安全隧道已连接';
         setState('connected', '已接入企业专网', detail);
       } else if (status.state === 'runtime_missing') {
-        setButton('检查连接组件');
-        setState('error', '缺少连接组件', '请安装 Tailscale 后重新检查');
+        setButton(installerPageOpened ? '重新检测连接组件' : '安装连接组件');
+        setState('error', '缺少连接组件', '安装 Tailscale 后才能连接企业专网；点击按钮可打开官方安装页面');
       } else if (status.state === 'login_required') {
         setButton('重新连接');
         setState('error', '需要重新授权', status.detail);
@@ -221,6 +222,7 @@
         document.getElementById('diagnosticState').innerText = '状态未知';
         document.getElementById('statusCheckAt').innerText = new Date().toLocaleTimeString();
         setState('error', '无法读取连接状态', String(err));
+        return null;
       }
     }
     async function copyDiagnostics() {
@@ -263,6 +265,35 @@
     async function toggleConnect() {
       const codeInput = document.getElementById('code');
       const code = codeInput.value.trim();
+      if (!runtimeAvailable) {
+        if (!installerPageOpened) {
+          setButton('正在打开安装页面…', false, true);
+          setState('', '正在打开官方下载页面', '请稍候…');
+          try {
+            await invoke('open_tailscale_download');
+            installerPageOpened = true;
+            setButton('重新检测连接组件');
+            setState('error', '需要安装 Tailscale', '官方下载页面已打开。安装并启动 Tailscale 后，点击重新检测。');
+          } catch (err) {
+            setButton('重试打开安装页面');
+            setState('error', '无法打开下载页面', String(err));
+          }
+        } else {
+          setButton('正在检测组件…', false, true);
+          const status = await refreshConnectionStatus(true);
+          if (status && status.available) {
+            installerPageOpened = false;
+            if (!status.connected) {
+              setButton('激活并连接');
+              setState('', '连接组件已就绪', '请输入授权码以接入企业专网');
+            }
+          } else {
+            setButton('重新检测连接组件');
+            setState('error', '仍未检测到 Tailscale', '请确认已经安装并启动 Tailscale，然后重试检测');
+          }
+        }
+        return;
+      }
       if (connected) {
         setButton('正在断开…', true, true);
         setState('', '正在断开专网', '请稍候…');
