@@ -22,24 +22,42 @@ jobs:
         with:
           tagName: v1.0.${{ github.run_number }}
           releaseName: "Raywon VPN v1.0.${{ github.run_number }}"
-          releaseBody: "Windows and macOS installers."
+          releaseBody: "Windows, macOS Intel (x86_64), and Apple Silicon (aarch64) installers."
           releaseDraft: false
           prerelease: false
 
-  build-macos:
+  build-macos-intel:
     needs: build-windows
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
-      - name: Build macOS disk image
+      - name: Build Intel macOS disk image
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v1.0.${{ github.run_number }}
           releaseName: "Raywon VPN v1.0.${{ github.run_number }}"
-          releaseBody: "Windows and macOS installers."
+          releaseBody: "Windows, macOS Intel (x86_64), and Apple Silicon (aarch64) installers."
+          releaseDraft: false
+          prerelease: false
+
+  build-macos-arm64:
+    needs: build-macos-intel
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build Apple Silicon macOS disk image
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v1.0.${{ github.run_number }}
+          releaseName: "Raywon VPN v1.0.${{ github.run_number }}"
+          releaseBody: "Windows, macOS Intel (x86_64), and Apple Silicon (aarch64) installers."
           releaseDraft: false
           prerelease: false
