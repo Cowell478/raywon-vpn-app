@@ -7,7 +7,7 @@ StateDirectory=raywon
 WorkingDirectory=/opt/raywon
 EnvironmentFile=/etc/raywon.env
 Environment=DB_PATH=/var/lib/raywon/raywon.db
-ExecStart=/opt/raywon/.venv/bin/gunicorn -w 1 --threads 6 -b 127.0.0.1:18791 app:app
+ExecStart=/opt/raywon/.venv/bin/gunicorn --no-control-socket -w 1 --threads 6 -b 127.0.0.1:18791 app:app
 Restart=on-failure
 UMask=0077
 NoNewPrivileges=true

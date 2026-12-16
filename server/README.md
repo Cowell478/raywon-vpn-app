@@ -8,7 +8,7 @@
 ## 部署顺序（Ubuntu 24.04，独立 Headscale 实例）
 
 1. 先核对 api 和 vpn 两条 DNS、现有隧道、端口与资源。备份已有服务配置和数据库，不要覆盖 sing-box 使用的 Nginx。建议独立主机。确认公司实际内网地址、可用子网路由器和允许访问的目标端口。
-2. 按 Headscale 对应版本的示例配置安装独立控制器。此实现按 v0.28.0 的 REST 协议编写。server_url 为 https://vpn.raywon.top，listen_addr 为 127.0.0.1:8080，管理接口、指标仅限本机。创建 raywon 用户，记录其数字 ID。申请控制器 API 密钥并在到期前轮换。
+2. 按 Headscale 对应版本的示例配置安装独立控制器。此实现按 v0.29.8 的 REST 协议编写。server_url 为 https://vpn.raywon.top，listen_addr 为 127.0.0.1:8080，管理接口、指标仅限本机。创建 raywon 用户，记录其数字 ID。申请控制器 API 密钥并在到期前轮换。
 3. 使用文件策略，参考 policy.example.json。示例使用文档地址，必须换成企业批准的目标。确认 tagOwners 与实际用户名匹配；审核子网路由公告、批准范围、正反向权限后才可启用签发。不要使用默认全通策略。控制器有在线节点不代表能访问公司内网。
 4. 将本目录复制至 /opt/raywon，程序归 root 所有；在目录内执行 python3 -m venv .venv 和 .venv/bin/pip install -r requirements.txt。将 raywon.service 安装到 /etc/systemd/system/。使用单 worker，不要开启 preload，多进程会破坏同步。数据库在 /var/lib/raywon。管理员密钥仅在服务器本地用 openssl rand -hex 32 生成。
 5. 创建 root 专用、权限 0600 的 /etc/raywon.env（不要提交或粘贴密钥）：
@@ -30,4 +30,4 @@
 - 定期加密备份授权库及对应控制器数据库，成对恢复，避免 ID 错配。控制器或授权库重建时勿与旧实例混用。操作记录包含姓名等个人信息，按企业规定设置保留期限。
 - 回滚前先撤销试用设备，停用 raywon.service，恢复备份的入口配置。停止授权服务本身不会撤销已注册节点。
 
-协议参考：https://github.com/juanfont/headscale/tree/v0.28.0/proto/headscale/v1
+协议参考：https://github.com/juanfont/headscale/tree/v0.29.8/proto/headscale/v1
