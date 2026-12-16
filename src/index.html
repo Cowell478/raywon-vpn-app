@@ -73,6 +73,17 @@
     .device-id { display: block; margin-top: 5px; color: #c8d8e6; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .copy { flex: 0 0 auto; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; color: #a9bdce; background: transparent; font-size: 10px; cursor: pointer; }
     .copy:hover { border-color: rgba(101,226,206,.4); color: var(--mint); }
+    .diagnostics { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(13,27,43,.45); }
+    .diagnostics summary { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; color: #c8d8e6; font-size: 10px; font-weight: 650; cursor: pointer; list-style: none; }
+    .diagnostics summary::-webkit-details-marker { display: none; }
+    .diagnostics summary::after { margin-left: 10px; color: #72879b; content: "+"; font-size: 15px; }
+    .diagnostics[open] summary::after { content: "−"; }
+    .diagnostics summary small { margin-left: auto; color: #8095a9; font-size: 9px; font-weight: 450; }
+    .diagnostics-body { padding: 0 14px 13px; }
+    .diagnostic-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(176,207,228,.07); color: #8095a9; font-size: 9px; }
+    .diagnostic-row strong { color: #c8d8e6; font-size: 9px; font-weight: 550; text-align: right; overflow-wrap: anywhere; }
+    .diagnostic-actions { display: flex; gap: 8px; margin-top: 9px; }
+    .diagnostic-actions .copy { flex: 1; }
     footer { display: flex; justify-content: space-between; margin-top: 15px; color: #60758a; font-size: 9px; letter-spacing: .02em; }
     .foot-secure { display: flex; align-items: center; gap: 5px; }
     .foot-secure svg { width: 11px; height: 11px; color: #6caeac; }
@@ -118,6 +129,19 @@
         <div class="device-copy"><span class="device-label">本机设备指纹</span><span class="device-id" id="hw">读取中…</span></div>
         <button class="copy" type="button" id="copyBtn" onclick="copyDeviceId()">复制</button>
       </section>
+      <details class="diagnostics">
+        <summary><span>连接诊断</span><small id="diagnosticState">正在检查</small></summary>
+        <div class="diagnostics-body">
+          <div class="diagnostic-row"><span>连接组件</span><strong id="runtimeStatus">检查中…</strong></div>
+          <div class="diagnostic-row"><span>组件版本</span><strong id="runtimeVersion">—</strong></div>
+          <div class="diagnostic-row"><span>隧道地址</span><strong id="tunnelIp">—</strong></div>
+          <div class="diagnostic-row"><span>最近检查</span><strong id="statusCheckAt">—</strong></div>
+          <div class="diagnostic-actions">
+            <button class="copy" type="button" onclick="refreshConnectionStatus(true)">重新检查</button>
+            <button class="copy" type="button" onclick="copyDiagnostics()">复制诊断信息</button>
+          </div>
+        </div>
+      </details>
       <footer><span>RAYWON VPN · 1.0</span><span class="foot-secure"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>端到端加密连接</span></footer>
     </main>
   </div>
@@ -125,7 +149,9 @@
     const { invoke } = window.__TAURI__.tauri;
     const appWindow = window.__TAURI__.window.appWindow;
     let connected = false;
+    let runtimeAvailable = false;
     let deviceId = '';
+    let lastConnectionStatus = null;
 
     function setState(kind, title, detail) {
       const state = document.getElementById('state');
@@ -156,6 +182,69 @@
         setState('error', '复制失败', '请手动选中并复制设备指纹');
       }
     }
+    function renderConnectionStatus(status) {
+      lastConnectionStatus = status;
+      runtimeAvailable = status.available;
+      connected = status.connected;
+      document.getElementById('runtimeStatus').innerText = status.available ? '已安装' : '未检测到';
+      document.getElementById('runtimeVersion').innerText = status.version || '未知';
+      document.getElementById('tunnelIp').innerText = status.ip || '未分配';
+      document.getElementById('statusCheckAt').innerText = new Date().toLocaleTimeString();
+      document.getElementById('diagnosticState').innerText = status.connected ? '已连接' : status.available ? '未连接' : '组件缺失';
+      if (status.connected) {
+        setButton('断开专网', true);
+        const detail = status.ip ? `安全隧道已连接 · ${status.ip}` : '安全隧道已连接';
+        setState('connected', '已接入企业专网', detail);
+      } else if (status.state === 'runtime_missing') {
+        setButton('检查连接组件');
+        setState('error', '缺少连接组件', '请安装 Tailscale 后重新检查');
+      } else if (status.state === 'login_required') {
+        setButton('重新连接');
+        setState('error', '需要重新授权', status.detail);
+      } else if (status.state === 'service_error' || status.state === 'status_error') {
+        setButton('重新检查');
+        setState('error', '连接服务异常', status.detail);
+      } else {
+        setButton('激活并连接');
+        setState('', '尚未连接', status.detail || '输入授权码以建立安全连接');
+      }
+    }
+    async function refreshConnectionStatus(force = false) {
+      if (!force && document.getElementById('btn').disabled) return;
+      try {
+        const status = await invoke('get_connection_status');
+        renderConnectionStatus(status);
+        return status;
+      } catch (err) {
+        runtimeAvailable = false;
+        document.getElementById('runtimeStatus').innerText = '检查失败';
+        document.getElementById('diagnosticState').innerText = '状态未知';
+        document.getElementById('statusCheckAt').innerText = new Date().toLocaleTimeString();
+        setState('error', '无法读取连接状态', String(err));
+      }
+    }
+    async function copyDiagnostics() {
+      const s = lastConnectionStatus || {};
+      const report = [
+        'Raywon VPN 诊断信息',
+        `应用版本: 1.0`,
+        `设备指纹: ${deviceId || '读取失败'}`,
+        `隧道组件: ${s.available ? '已安装' : '未检测到'}`,
+        `组件版本: ${s.version || '未知'}`,
+        `连接状态: ${s.connected ? '已连接' : '未连接'}`,
+        `隧道地址: ${s.ip || '未分配'}`,
+        `状态说明: ${s.detail || '无'}`,
+        `检查时间: ${new Date().toLocaleString()}`
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(report);
+        const button = document.querySelector('.diagnostic-actions button:last-child');
+        button.innerText = '已复制';
+        setTimeout(() => button.innerText = '复制诊断信息', 1400);
+      } catch (_) {
+        setState('error', '复制失败', '请重新打开诊断面板后重试');
+      }
+    }
     window.addEventListener('DOMContentLoaded', async () => {
       try {
         deviceId = await invoke('get_hw_hash');
@@ -168,6 +257,8 @@
         document.getElementById('hw').innerText = '暂时无法读取设备信息';
         setState('error', '设备信息读取失败', String(err));
       }
+      await refreshConnectionStatus(true);
+      setInterval(() => refreshConnectionStatus(false), 10000);
     });
     async function toggleConnect() {
       const codeInput = document.getElementById('code');
@@ -186,6 +277,10 @@
         }
         return;
       }
+      if (!runtimeAvailable) {
+        setState('error', '缺少连接组件', '请先安装 Tailscale，再重新检查连接状态');
+        return;
+      }
       if (!code) {
         setState('error', '需要授权码', '请输入你的 Raywon 专网激活码');
         codeInput.focus();
@@ -201,6 +296,7 @@
         const tenant = res.tenant ? `已接入企业专网 · ${res.tenant}` : '已安全接入企业专网';
         const expiry = res.expires_at ? `授权有效期至 ${res.expires_at}` : '你的设备已安全连接';
         setState('connected', tenant, expiry);
+        await refreshConnectionStatus(true);
       } catch (err) {
         setButton('重试连接');
         setState('error', '连接未能建立', String(err));
