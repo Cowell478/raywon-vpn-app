@@ -60,6 +60,7 @@ struct ActivateReq {
 
 #[derive(Deserialize)]
 struct ActivateResp {
+    resume: Option<bool>,
     ok: Option<bool>,
     control_url: Option<String>,
     auth_key: Option<String>,
@@ -232,13 +233,23 @@ async fn activate_and_connect(code: String) -> Result<ActivationResult, String> 
         .control_url
         .clone()
         .unwrap_or_else(|| "https://vpn.raywon.top".to_string());
-    let auth_key = data
-        .auth_key
-        .as_deref()
-        .filter(|key| !key.trim().is_empty())
-        .ok_or("未获取到组网凭证")?;
-    let output = Command::new(&tailscale)
-        .args([
+    if control_url != "https://vpn.raywon.top" {
+        return Err("授权服务返回的控制器地址不匹配".into());
+    }
+    let mut command = Command::new(&tailscale);
+    if data.resume == Some(true) {
+        let prefs = Command::new(&tailscale).args(["debug", "prefs"]).output()
+            .ok().filter(|o| o.status.success())
+            .and_then(|o| serde_json::from_slice::<Value>(&o.stdout).ok());
+        let current = prefs.as_ref().and_then(|p| p["ControlURL"].as_str()).unwrap_or("");
+        if current.trim_end_matches('/') != control_url {
+            return Err("本机专网配置已变更，请联系管理员解绑后重新激活".into());
+        }
+        command.arg("up");
+    } else {
+        let auth_key = data.auth_key.as_deref().filter(|s| !s.is_empty())
+            .ok_or("未获取到组网凭证")?;
+        command.args([
             "up",
             "--login-server",
             &control_url,
@@ -246,16 +257,12 @@ async fn activate_and_connect(code: String) -> Result<ActivationResult, String> 
             auth_key,
             "--accept-routes",
             "--reset",
-        ])
-        .output()
+        ]);
+    }
+    let output = command.output()
         .map_err(|_| "未检测到底层组网组件，请先安装并启动 Tailscale".to_string())?;
     if !output.status.success() {
-        let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        return Err(if detail.is_empty() {
-            "组网隧道启动失败，请检查 Tailscale 服务状态".into()
-        } else {
-            format!("组网隧道启动失败: {}", detail)
-        });
+        return Err("组网隧道启动失败，请检查 Tailscale 状态或联系管理员解绑".into());
     }
 
     Ok(ActivationResult {

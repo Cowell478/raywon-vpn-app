@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raywon · 专网管理</title><link rel="stylesheet" href="/static/ui.css">
+<body>
+<header><div><img src="/static/mark.svg" alt="">RAYWON <span>专网管理</span><button id="logout" hidden>退出</button></div></header>
+<main>
+<form id="login" class="panel"><img src="/static/mark.svg" width="56" alt=""><h1>管理员登录</h1>
+<label>管理密钥<input type="password" required autocomplete="current-password" id="token"></label>
+<button>进入控制台 →</button><p id="error" role="alert"></p></form>
+<section id="home" hidden>
+<div class="row"><div><small>NETWORK / 01</small><h1>企业专网</h1><span id="health"></span></div>
+<button id="new">＋ 新建授权</button></div>
+<div id="metrics"></div>
+<section class="panel">
+<div class="row tabs"><div><button id="staff" class="active">员工与设备</button><button id="log">操作记录</button></div>
+<input id="find" type="search" placeholder="搜索姓名、尾号或设备" aria-label="搜索"></div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div><p id="empty"></p>
+</section></section>
+<dialog id="modal"><form id="create"><h2>新建授权</h2>
+<label>员工姓名或工号<input name="person" maxlength="48" required></label>
+<label>访问权限<select name="role"><option value="staff">员工</option><option value="ops">运维</option></select></label>
+<label>有效期（天）<input type="number" name="days" min="1" max="3650" value="90" required></label>
+<button>生成激活码</button></form>
+<div id="result" hidden><h2>激活码已生成</h2><p>仅显示一次，请私下交给对应员工。</p><code id="secret"></code><button id="copy">复制激活码</button></div>
+<button class="quiet" id="close">关闭</button></dialog>
+</main><script src="/static/ui.js"></script></body></html>
